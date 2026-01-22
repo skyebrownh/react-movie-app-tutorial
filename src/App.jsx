@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useDebounce } from "react-use";
 import Search from "./components/Search";
 import Spinner from "./components/Spinner";
 import MovieCard from "./components/MovieCard";
@@ -15,16 +16,29 @@ const API_OPTIONS = {
 
 const App = () => {
     const [searchTerm, setSearchTerm] = useState("");
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
     const [movieList, setMovieList] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
 
-    const fetchMovies = async () => {
+    // Debounce the search term to prevent unnecessary API calls
+    // This will wait for 500ms after the user stops typing before making the API call
+    useDebounce(
+        () => {
+            setDebouncedSearchTerm(searchTerm);
+        },
+        500,
+        [searchTerm]
+    );
+
+    const fetchMovies = async (query = "") => {
         setIsLoading(true);
         setErrorMessage("");
 
         try {
-            const endpoint = `${API_BASE_URL}/discover/movie`;
+            const endpoint = query
+                ? `${API_BASE_URL}/search/movie?query=${encodeURIComponent(query)}`
+                : `${API_BASE_URL}/discover/movie`;
             const response = await fetch(endpoint, API_OPTIONS);
             if (!response.ok) {
                 throw new Error("Error fetching movies. Please try again later.");
@@ -47,8 +61,8 @@ const App = () => {
     };
 
     useEffect(() => {
-        fetchMovies();
-    }, []);
+        fetchMovies(debouncedSearchTerm);
+    }, [debouncedSearchTerm]);
 
     return (
         <main>
